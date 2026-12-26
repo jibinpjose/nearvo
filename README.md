@@ -1,5 +1,6 @@
 # Nearvo (`nearvo.in`) — Official Web Application
 
+
 **Tagline:** Everything Nearby. All in One Place.
 
 This is a production-ready **Next.js (App Router) + Tailwind CSS + Supabase** codebase styled strictly with your official Nearvo Brand Guidelines & Color Palette.
