@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040D33"/>
+      <stop offset="65%" stop-color="#163b30"/>
+      <stop offset="100%" stop-color="#77C500"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <path d="M400 135 C340 135 295 180 295 238 C295 315 400 385 400 385 C400 385 505 315 505 238 C505 180 460 135 400 135 Z" fill="#fff" fill-opacity="0.2" stroke="#fff" stroke-width="7"/>
+  <circle cx="400" cy="235" r="36" fill="#FFB100"/>
+  <text x="400" y="440" fill="#ffffff" fill-opacity="0.9" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle">Sample Plot / Property Photo</text>
+</svg>

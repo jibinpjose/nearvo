@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040D33"/>
+      <stop offset="60%" stop-color="#0c266e"/>
+      <stop offset="100%" stop-color="#0077FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <circle cx="680" cy="90" r="140" fill="#FFB100" fill-opacity="0.14"/>
+  <circle cx="120" cy="420" r="160" fill="#FF007A" fill-opacity="0.14"/>
+  <rect x="330" y="120" width="140" height="240" rx="26" fill="#fff" fill-opacity="0.15" stroke="#fff" stroke-width="6"/>
+  <rect x="352" y="152" width="96" height="162" rx="10" fill="#040D33" fill-opacity="0.55"/>
+  <circle cx="400" cy="336" r="10" fill="#fff"/>
+  <text x="400" y="425" fill="#ffffff" fill-opacity="0.9" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle">Sample Electronics Photo</text>
+</svg>

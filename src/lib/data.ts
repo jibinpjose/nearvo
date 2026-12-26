@@ -1,57 +1,141 @@
-export interface Listing {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  category: string;
-  categoryLabel: string;
-  city: string;
-  area: string;
-  price: number;
-  priceLabel: string;
-  phone: string;
-  status: "pending" | "approved" | "rejected";
-  isFeatured: boolean;
-  sellerName: string;
-  sellerType: "Individual" | "Verified Shop" | "Service Provider";
-  createdAt: string;
-}
+import { Listing, SellerProfile, ShopAd } from "./types";
+import { KERALA_DISTRICTS } from "./locations";
+import { CATEGORIES } from "./categories";
 
-export interface ShopAd {
-  id: string;
-  shopName: string;
-  city: string;
-  tagline: string;
-  ctaLabel: string;
-  targetUrl: string;
-  active: boolean;
-  expiresAt: string;
-}
+// Re-export so existing imports keep working cleanly
+export type { Listing, ShopAd, SellerProfile };
+export { CATEGORIES };
 
 export const KERALA_CITIES = [
   "All Kerala",
-  "Kozhikode",
-  "Kochi",
-  "Thiruvananthapuram",
-  "Thrissur",
-  "Malappuram",
-  "Kannur",
-  "Kottayam",
-  "Kollam",
+  ...KERALA_DISTRICTS.map((d) => d.name),
 ];
 
-export const CATEGORIES = [
-  { slug: "used-electronics", name: "Used Electronics", group: "Classifieds", icon: "Smartphone" },
-  { slug: "cars", name: "Cars", group: "Classifieds", icon: "Car" },
-  { slug: "bikes", name: "Bikes & Scooters", group: "Classifieds", icon: "Bike" },
-  { slug: "plots", name: "Plots & Land", group: "Classifieds", icon: "MapPin" },
-  { slug: "home-nurse", name: "Home Nurse", group: "Local Services", icon: "HeartPulse" },
-  { slug: "cook", name: "Cook & Catering", group: "Local Services", icon: "Utensils" },
-  { slug: "driver", name: "Drivers", group: "Local Services", icon: "Navigation" },
-  { slug: "plumber", name: "Plumbers", group: "Local Services", icon: "Wrench" },
-  { slug: "tuition", name: "Tuition Teachers", group: "Local Services", icon: "GraduationCap" },
+function daysAgoIso(days: number): string {
+  return new Date(Date.now() - days * 86400000).toISOString();
+}
+
+function hoursAgoIso(hours: number): string {
+  return new Date(Date.now() - hours * 3600000).toISOString();
+}
+
+function daysFromIso(iso: string, days: number): string {
+  return new Date(new Date(iso).getTime() + days * 86400000).toISOString();
+}
+
+const t1 = hoursAgoIso(2);
+const t2 = hoursAgoIso(4);
+const t3 = daysAgoIso(1);
+const t4 = daysAgoIso(1.3);
+const t5 = daysAgoIso(2);
+const t6 = hoursAgoIso(0.5);
+const t7 = hoursAgoIso(1);
+const t8 = daysAgoIso(3);
+const t9 = daysAgoIso(5);
+const t10 = daysAgoIso(6);
+const t11 = daysAgoIso(4);
+
+/**
+ * Sample Seller Profiles (clearly marked isSample: true).
+ * `verified` is intentionally false/omitted unless genuinely verified in backend.
+ */
+export const MOCK_SELLERS: SellerProfile[] = [
+  {
+    id: "seller-arjun",
+    name: "Arjun Nair",
+    phone: "+91 98470 11223",
+    district: "Kozhikode",
+    area: "Nadakkavu",
+    memberSinceIso: "2026-10-12T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-sreelakshmi",
+    name: "Sreelakshmi K.",
+    phone: "+91 94471 33445",
+    district: "Ernakulam",
+    area: "Edappally",
+    memberSinceIso: "2026-11-01T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-malabar-motors",
+    name: "Malabar Motors Hub",
+    phone: "+91 98950 55667",
+    district: "Thrissur",
+    area: "Punkunnam",
+    memberSinceIso: "2026-09-20T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-ramesh",
+    name: "Ramesh T.",
+    phone: "+91 97450 77889",
+    district: "Kozhikode",
+    area: "Mavoor Road",
+    memberSinceIso: "2026-11-05T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-capital-estates",
+    name: "Capital Estates",
+    phone: "+91 94460 99001",
+    district: "Thiruvananthapuram",
+    area: "Kazhakkoottam",
+    memberSinceIso: "2026-10-03T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-ananya",
+    name: "Ananya Menon",
+    phone: "+91 96560 22334",
+    district: "Malappuram",
+    area: "Perinthalmanna",
+    memberSinceIso: "2026-12-01T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-faisal",
+    name: "Faisal K.P.",
+    phone: "+91 98460 44556",
+    district: "Kannur",
+    area: "Thalassery",
+    memberSinceIso: "2026-11-15T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-meera",
+    name: "Meera Devi",
+    phone: "+91 94950 66778",
+    district: "Kottayam",
+    area: "Kanjikuzhy",
+    memberSinceIso: "2026-10-25T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
+  {
+    id: "seller-shabeer",
+    name: "Shabeer Electronics",
+    phone: "+91 95440 12345",
+    district: "Malappuram",
+    area: "Manjeri",
+    memberSinceIso: "2026-11-10T00:00:00.000Z",
+    verified: false,
+    isSample: true,
+  },
 ];
 
+/**
+ * Single source of Sample Listings.
+ * Every sample listing has `isSample: true` and NO fake verified flags.
+ */
 export const MOCK_LISTINGS: Listing[] = [
   {
     id: "lst-1",
@@ -61,16 +145,68 @@ export const MOCK_LISTINGS: Listing[] = [
       "Well-maintained iPhone 14 Pro with 92% battery health, original box, bill, and MagSafe cover. Face-to-face inspection available near Focus Mall, Kozhikode.",
     category: "used-electronics",
     categoryLabel: "Used Electronics",
+    district: "Kozhikode",
     city: "Kozhikode",
     area: "Nadakkavu",
+    lat: 11.2747,
+    lng: 75.7745,
     price: 58500,
     priceLabel: "₹58,500",
+    condition: "used",
+    images: ["/samples/electronics.svg"],
     phone: "+91 98470 11223",
+    whatsapp: "919847011223",
     status: "approved",
     isFeatured: true,
+    sellerId: "seller-arjun",
     sellerName: "Arjun Nair",
     sellerType: "Individual",
+    verified: false,
+    isSample: true,
+    attributes: {
+      brand: "Apple",
+      model: "iPhone 14 Pro",
+      storageRam: "128GB",
+      billBox: "yes",
+    },
     createdAt: "2 hours ago",
+    createdAtIso: t1,
+    expiresAtIso: daysFromIso(t1, 30),
+  },
+  {
+    id: "lst-9",
+    slug: "lg-washing-machine-65kg-malappuram",
+    title: "LG 6.5 kg Front Load Washing Machine (Sample)",
+    description:
+      "2-year-old LG Inverter Direct Drive front load washing machine in working condition. Shifting home, pickup available in Manjeri town.",
+    category: "used-electronics",
+    categoryLabel: "Used Electronics",
+    district: "Malappuram",
+    city: "Malappuram",
+    area: "Manjeri",
+    lat: 11.1202,
+    lng: 76.1199,
+    price: 14500,
+    priceLabel: "₹14,500",
+    condition: "used",
+    images: ["/samples/electronics.svg"],
+    phone: "+91 95440 12345",
+    whatsapp: "919544012345",
+    status: "approved",
+    isFeatured: false,
+    sellerId: "seller-shabeer",
+    sellerName: "Shabeer Electronics",
+    sellerType: "Shop",
+    verified: false,
+    isSample: true,
+    attributes: {
+      brand: "LG",
+      model: "6.5 kg Front Load",
+      billBox: "yes",
+    },
+    createdAt: "4 days ago",
+    createdAtIso: t11,
+    expiresAtIso: daysFromIso(t11, 30),
   },
   {
     id: "lst-2",
@@ -80,54 +216,102 @@ export const MOCK_LISTINGS: Listing[] = [
       "B.Sc. Nursing graduate with 6+ years of hospital and home-care experience. Available for day or 24-hour duty across Kochi, Kakkanad, and Edappally.",
     category: "home-nurse",
     categoryLabel: "Home Nurse",
-    city: "Kochi",
+    district: "Ernakulam",
+    city: "Ernakulam",
     area: "Edappally",
+    lat: 10.0261,
+    lng: 76.3125,
     price: 900,
     priceLabel: "₹900 / shift",
+    images: ["/samples/service.svg"],
     phone: "+91 94471 33445",
+    whatsapp: "919447133445",
     status: "approved",
     isFeatured: true,
+    sellerId: "seller-sreelakshmi",
     sellerName: "Sreelakshmi K.",
     sellerType: "Service Provider",
+    verified: false,
+    isSample: true,
+    attributes: {
+      experienceYears: "6 years",
+      chargeType: "per_shift",
+      serviceAreas: "Edappally, Kakkanad, Kochi",
+    },
     createdAt: "4 hours ago",
+    createdAtIso: t2,
+    expiresAtIso: daysFromIso(t2, 30),
   },
   {
     id: "lst-3",
     slug: "maruti-swift-vxi-2021-thrissur",
     title: "2021 Maruti Suzuki Swift VXi — Single Owner",
     description:
-      "Low mileage (28,400 km), KL-08 registration, full showroom service history, comprehensive insurance valid till August 2027.",
+      "Low mileage (28,400 km), KL-08 registration, showroom service history, comprehensive insurance valid till August 2027.",
     category: "cars",
     categoryLabel: "Cars",
+    district: "Thrissur",
     city: "Thrissur",
     area: "Punkunnam",
+    lat: 10.5372,
+    lng: 76.2007,
     price: 595000,
     priceLabel: "₹5,95,000",
+    condition: "used",
+    images: ["/samples/car.svg"],
     phone: "+91 98950 55667",
+    whatsapp: "919895055667",
     status: "approved",
     isFeatured: true,
+    sellerId: "seller-malabar-motors",
     sellerName: "Malabar Motors Hub",
-    sellerType: "Verified Shop",
+    sellerType: "Shop",
+    verified: false,
+    isSample: true,
+    attributes: {
+      year: "2021",
+      kmDriven: "28,400 km",
+      fuel: "Petrol",
+      transmission: "Manual",
+      ownerCount: "1st Owner",
+    },
     createdAt: "Yesterday",
+    createdAtIso: t3,
+    expiresAtIso: daysFromIso(t3, 30),
   },
   {
     id: "lst-4",
-    slug: "licensed-plumber-24x7-kozhikode",
+    slug: "plumber-24x7-kozhikode",
     title: "24/7 Plumbing & Bathroom Fittings Specialist",
     description:
       "Leak detection, motor repair, tank cleaning, and complete house plumbing work. Transparent rates and fast arrival in Kozhikode city limits.",
     category: "plumber",
     categoryLabel: "Plumbers",
+    district: "Kozhikode",
     city: "Kozhikode",
     area: "Mavoor Road",
+    lat: 11.2586,
+    lng: 75.7924,
     price: 350,
     priceLabel: "₹350 / visit",
+    images: ["/samples/service.svg"],
     phone: "+91 97450 77889",
+    whatsapp: "919745077889",
     status: "approved",
     isFeatured: false,
+    sellerId: "seller-ramesh",
     sellerName: "Ramesh T.",
     sellerType: "Service Provider",
+    verified: false,
+    isSample: true,
+    attributes: {
+      experienceYears: "9 years",
+      chargeType: "per_visit",
+      serviceAreas: "Kozhikode city, Nadakkavu, Mavoor Road",
+    },
     createdAt: "Yesterday",
+    createdAtIso: t4,
+    expiresAtIso: daysFromIso(t4, 30),
   },
   {
     id: "lst-5",
@@ -136,17 +320,34 @@ export const MOCK_LISTINGS: Listing[] = [
     description:
       "Clear title, tarred road frontage, 1.5 km from Technopark Phase 1. Immediate registration ready, ideal for villa construction.",
     category: "plots",
-    categoryLabel: "Plots & Land",
+    categoryLabel: "Plots & Property",
+    district: "Thiruvananthapuram",
     city: "Thiruvananthapuram",
     area: "Kazhakkoottam",
+    lat: 8.5686,
+    lng: 76.8731,
     price: 6200000,
     priceLabel: "₹62,00,000",
+    condition: "used",
+    images: ["/samples/plot.svg"],
     phone: "+91 94460 99001",
+    whatsapp: "919446099001",
     status: "approved",
     isFeatured: true,
+    sellerId: "seller-capital-estates",
     sellerName: "Capital Estates",
-    sellerType: "Verified Shop",
+    sellerType: "Shop",
+    verified: false,
+    isSample: true,
+    attributes: {
+      areaSize: "10",
+      areaUnit: "cent",
+      roadAccess: "Tarred road (12 ft)",
+      propertyType: "Residential Plot",
+    },
     createdAt: "2 days ago",
+    createdAtIso: t5,
+    expiresAtIso: daysFromIso(t5, 30),
   },
   {
     id: "lst-6",
@@ -155,17 +356,33 @@ export const MOCK_LISTINGS: Listing[] = [
     description:
       "Individual and small-batch coaching for Classes 8 to 12. Home visits and online sessions available in Perinthalmanna and Manjeri.",
     category: "tuition",
-    categoryLabel: "Tuition Teachers",
+    categoryLabel: "Tuition & Classes",
+    district: "Malappuram",
     city: "Malappuram",
     area: "Perinthalmanna",
+    lat: 10.976,
+    lng: 76.2254,
     price: 1500,
     priceLabel: "₹1,500 / month",
+    images: ["/samples/tuition.svg"],
     phone: "+91 96560 22334",
-    status: "pending",
+    whatsapp: "919656022334",
+    status: "approved",
     isFeatured: false,
+    sellerId: "seller-ananya",
     sellerName: "Ananya Menon",
     sellerType: "Service Provider",
-    createdAt: "Just now",
+    verified: false,
+    isSample: true,
+    attributes: {
+      subject: "Maths & Science",
+      classLevel: "Classes 8–12 (CBSE / State)",
+      mode: "both",
+      feePerMonth: "₹1,500",
+    },
+    createdAt: "30 mins ago",
+    createdAtIso: t6,
+    expiresAtIso: daysFromIso(t6, 30),
   },
   {
     id: "lst-7",
@@ -175,16 +392,34 @@ export const MOCK_LISTINGS: Listing[] = [
       "Single owner, 14,200 km driven, dual-channel ABS, touring seat included. Neat condition.",
     category: "bikes",
     categoryLabel: "Bikes & Scooters",
+    district: "Kannur",
     city: "Kannur",
     area: "Thalassery",
+    lat: 11.7491,
+    lng: 75.489,
     price: 168000,
     priceLabel: "₹1,68,000",
+    condition: "used",
+    images: ["/samples/bike.svg"],
     phone: "+91 98460 44556",
+    whatsapp: "919846044556",
     status: "pending",
     isFeatured: false,
+    sellerId: "seller-faisal",
     sellerName: "Faisal K.P.",
     sellerType: "Individual",
-    createdAt: "35 mins ago",
+    verified: false,
+    isSample: true,
+    attributes: {
+      year: "2022",
+      kmDriven: "14,200 km",
+      fuel: "Petrol",
+      transmission: "Manual",
+      ownerCount: "1st Owner",
+    },
+    createdAt: "1 hour ago",
+    createdAtIso: t7,
+    expiresAtIso: daysFromIso(t7, 30),
   },
   {
     id: "lst-8",
@@ -194,38 +429,122 @@ export const MOCK_LISTINGS: Listing[] = [
       "Available for daily family cooking, weekend meals, and small home functions in Kottayam town.",
     category: "cook",
     categoryLabel: "Cook & Catering",
+    district: "Kottayam",
     city: "Kottayam",
     area: "Kanjikuzhy",
+    lat: 9.5896,
+    lng: 76.5469,
     price: 6000,
     priceLabel: "₹6,000 / month",
+    images: ["/samples/service.svg"],
     phone: "+91 94950 66778",
+    whatsapp: "919495066778",
     status: "approved",
     isFeatured: false,
+    sellerId: "seller-meera",
     sellerName: "Meera Devi",
     sellerType: "Service Provider",
+    verified: false,
+    isSample: true,
+    attributes: {
+      experienceYears: "8 years",
+      chargeType: "per_month",
+      serviceAreas: "Kanjikuzhy, Kottayam Town",
+    },
     createdAt: "3 days ago",
+    createdAtIso: t8,
+    expiresAtIso: daysFromIso(t8, 30),
+  },
+  {
+    id: "lst-10",
+    slug: "teak-dining-table-6-seater-kochi",
+    title: "Teak Wood 6-Seater Dining Table Set",
+    description:
+      "Solid Nilambur teak 6-seater dining table with cushioned chairs. Lightly used, shifting out of Kakkanad.",
+    category: "furniture",
+    categoryLabel: "Furniture",
+    district: "Ernakulam",
+    city: "Ernakulam",
+    area: "Kakkanad",
+    lat: 10.0159,
+    lng: 76.3419,
+    price: 24000,
+    priceLabel: "₹24,000",
+    condition: "used",
+    images: ["/samples/furniture.svg"],
+    phone: "+91 94471 33445",
+    whatsapp: "919447133445",
+    status: "approved",
+    isFeatured: false,
+    sellerId: "seller-sreelakshmi",
+    sellerName: "Sreelakshmi K.",
+    sellerType: "Individual",
+    verified: false,
+    isSample: true,
+    createdAt: "5 days ago",
+    createdAtIso: t9,
+    expiresAtIso: daysFromIso(t9, 30),
+  },
+  {
+    id: "lst-11",
+    slug: "electrician-inverter-wiring-kozhikode",
+    title: "House Wiring, Inverter & AC Point Electrician",
+    description:
+      "Complete residential wiring, inverter setup, fan/light installation, and short-circuit repair across Kozhikode.",
+    category: "electrician",
+    categoryLabel: "Electricians",
+    district: "Kozhikode",
+    city: "Kozhikode",
+    area: "Ramanattukara",
+    lat: 11.181,
+    lng: 75.8691,
+    price: 300,
+    priceLabel: "₹300 / visit",
+    images: ["/samples/service.svg"],
+    phone: "+91 97450 77889",
+    whatsapp: "919745077889",
+    status: "approved",
+    isFeatured: false,
+    sellerId: "seller-ramesh",
+    sellerName: "Ramesh T.",
+    sellerType: "Service Provider",
+    verified: false,
+    isSample: true,
+    attributes: {
+      experienceYears: "5 years",
+      chargeType: "per_visit",
+      serviceAreas: "Ramanattukara, Kozhikode, Feroke",
+    },
+    createdAt: "6 days ago",
+    createdAtIso: t10,
+    expiresAtIso: daysFromIso(t10, 30),
   },
 ];
 
+/**
+ * Sample Shop Ads (no fake "Background-Verified" / "Certified" claims).
+ */
 export const MOCK_SHOP_ADS: ShopAd[] = [
   {
     id: "ad-1",
     shopName: "Malabar Digital Hub",
     city: "Kozhikode",
-    tagline: "Certified Pre-Owned iPhones, MacBooks & Laptops with 6-Month Store Warranty",
-    ctaLabel: "Visit Store",
-    targetUrl: "/kozhikode/used-electronics",
+    tagline: "Pre-owned phones, laptops & accessories in Kozhikode — Sample shop listing",
+    ctaLabel: "Browse Electronics",
+    targetUrl: "/kerala/kozhikode/used-electronics",
     active: true,
     expiresAt: "2027-03-31",
+    isSample: true,
   },
   {
     id: "ad-2",
     shopName: "Kochi QuickFix Home Care",
-    city: "Kochi",
-    tagline: "Background-Verified Plumbers, Electricians & AC Techs in 60 Minutes",
-    ctaLabel: "Book Service",
-    targetUrl: "/kochi/plumber",
+    city: "Ernakulam",
+    tagline: "Plumbers, electricians & home repair services in Kochi — Sample shop listing",
+    ctaLabel: "Browse Services",
+    targetUrl: "/kerala/ernakulam/plumber",
     active: true,
     expiresAt: "2027-02-28",
+    isSample: true,
   },
 ];

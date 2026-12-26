@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, Noto_Sans_Malayalam } from "next/font/google";
 import "./globals.css";
+import { AppProvider } from "@/components/AppProvider";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -9,21 +10,31 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const notoMalayalam = Noto_Sans_Malayalam({
+  subsets: ["malayalam"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-noto-malayalam",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nearvo.in"),
   title: {
     default: "Nearvo — Everything Nearby. All in One Place. | Kerala Classifieds & Services",
     template: "%s | Nearvo Kerala",
   },
   description:
-    "Buy & sell used electronics, cars, bikes, plots, or hire verified local services like home nurses, cooks, drivers, plumbers, and tuition teachers across Kerala on nearvo.in.",
+    "Buy & sell used electronics, cars, bikes, furniture, plots, or find local services like tuition, plumbers, electricians, home nurses, cooks, and drivers across Kerala on nearvo.in.",
   keywords: [
     "Kerala classifieds",
     "nearvo.in",
+    "used electronics Malappuram",
     "used phones Kochi",
     "Kozhikode local services",
     "home nurse Kerala",
     "plumber near me Kerala",
     "used cars Thrissur",
+    "tuition Kerala",
   ],
   openGraph: {
     title: "Nearvo — Everything Nearby. All in One Place.",
@@ -41,9 +52,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={plusJakartaSans.variable}>
+    <html lang="en" className={`${plusJakartaSans.variable} ${notoMalayalam.variable}`}>
       <body className="font-sans min-h-screen flex flex-col bg-[#f8f9fc] text-navy">
-        {children}
+        <AppProvider>{children}</AppProvider>
       </body>
     </html>
   );

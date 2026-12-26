@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040D33"/>
+      <stop offset="65%" stop-color="#2c1658"/>
+      <stop offset="100%" stop-color="#FFB100"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <polygon points="400,145 570,225 400,305 230,225" fill="#fff" fill-opacity="0.22" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M295 260 V335 Q400 385 505 335 V260" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <line x1="560" y1="230" x2="560" y2="335" stroke="#FFB100" stroke-width="7" stroke-linecap="round"/>
+  <text x="400" y="435" fill="#ffffff" fill-opacity="0.9" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle">Sample Tuition / Class Photo</text>
+</svg>

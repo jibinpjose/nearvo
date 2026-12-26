@@ -18,7 +18,7 @@ const config: Config = {
         brightBlue: "#0077FF",
       },
       fontFamily: {
-        sans: ["var(--font-plus-jakarta-sans)", "Poppins", "Inter", "sans-serif"],
+        sans: ["var(--font-plus-jakarta-sans)", "var(--font-noto-malayalam)", "Poppins", "Inter", "sans-serif"],
       },
       backgroundImage: {
         "brand-gradient": "linear-gradient(135deg, #FFB100 0%, #FF6B00 30%, #FF007A 65%, #8200D4 100%)",

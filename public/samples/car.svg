@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040D33"/>
+      <stop offset="65%" stop-color="#22114a"/>
+      <stop offset="100%" stop-color="#FF6B00"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <circle cx="680" cy="100" r="130" fill="#FFB100" fill-opacity="0.18"/>
+  <path d="M230 295 L265 215 Q280 190 320 190 H480 Q520 190 540 220 L575 295 Z" fill="#fff" fill-opacity="0.2" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="200" y="290" width="400" height="54" rx="18" fill="#fff" fill-opacity="0.22" stroke="#fff" stroke-width="6"/>
+  <circle cx="290" cy="350" r="32" fill="#040D33" stroke="#fff" stroke-width="7"/>
+  <circle cx="510" cy="350" r="32" fill="#040D33" stroke="#fff" stroke-width="7"/>
+  <text x="400" y="435" fill="#ffffff" fill-opacity="0.9" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle">Sample Car Photo</text>
+</svg>

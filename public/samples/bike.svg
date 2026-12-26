@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040D33"/>
+      <stop offset="100%" stop-color="#8200D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <circle cx="140" cy="110" r="140" fill="#FF007A" fill-opacity="0.18"/>
+  <circle cx="290" cy="300" r="56" fill="none" stroke="#fff" stroke-width="8"/>
+  <circle cx="515" cy="300" r="56" fill="none" stroke="#fff" stroke-width="8"/>
+  <path d="M290 300 L375 215 H455 L515 300 M375 215 L410 300 H290 M455 215 L485 180 H445" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="400" y="425" fill="#ffffff" fill-opacity="0.9" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle">Sample Bike Photo</text>
+</svg>

@@ -30,7 +30,7 @@ export default function AdminShopAdsPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-electricPurple uppercase">
-                  {ad.city}
+                  {ad.city}{ad.isSample ? " · Sample" : ""}
                 </span>
                 <span
                   className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${

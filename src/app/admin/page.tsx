@@ -1,29 +1,42 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ListChecks, Megaphone, Users, IndianRupee } from "lucide-react";
-import { MOCK_LISTINGS, MOCK_SHOP_ADS } from "@/lib/data";
+import { ListChecks, Flag, Users, Megaphone } from "lucide-react";
+import { MOCK_SHOP_ADS } from "@/lib/data";
+import { isListingExpired, nearvoStore } from "@/lib/store";
+import { Listing, ReportItem } from "@/lib/types";
 
 export default function AdminDashboardPage() {
-  const pendingCount = MOCK_LISTINGS.filter((l) => l.status === "pending").length;
-  const approvedCount = MOCK_LISTINGS.filter((l) => l.status === "approved").length;
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [reports, setReports] = useState<ReportItem[]>([]);
+
+  useEffect(() => {
+    setListings(nearvoStore.getAllListings());
+    setReports(nearvoStore.getReports());
+  }, []);
+
+  const liveCount = listings.filter((l) => l.status === "approved" && !isListingExpired(l)).length;
+  const pendingCount = listings.filter((l) => l.status === "pending").length;
+  const openReports = reports.filter((r) => r.status === "open").length;
 
   const stats = [
-    { label: "Live Listings", value: approvedCount.toString(), icon: ListChecks, color: "text-brightBlue" },
+    { label: "Live Listings", value: liveCount.toString(), icon: ListChecks, color: "text-brightBlue" },
     { label: "Pending Review", value: pendingCount.toString(), icon: Users, color: "text-sunsetOrange" },
-    { label: "Active Shop Ads", value: MOCK_SHOP_ADS.length.toString(), icon: Megaphone, color: "text-magenta" },
-    { label: "Monthly Ad Revenue", value: "₹24,500", icon: IndianRupee, color: "text-limeGreen" },
+    { label: "Open Reports", value: openReports.toString(), icon: Flag, color: "text-red-500" },
+    { label: "Sample Shop Ads", value: MOCK_SHOP_ADS.length.toString(), icon: Megaphone, color: "text-magenta" },
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-navy">Dashboard Overview</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Monitor Kerala listings, approve pending posts, and manage paid shop banners.
+          Monitor Kerala listings, approve pending posts, and review reported ads.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -43,21 +56,40 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="font-bold text-navy text-lg">
-            {pendingCount} listings waiting for moderation
-          </h3>
-          <p className="text-sm text-slate-500">
-            Review and approve submitted classifieds and service provider profiles.
-          </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 className="font-bold text-navy text-lg">
+              {pendingCount} listings waiting for moderation
+            </h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Ads containing flagged words or duplicate phone + title go to pending review automatically.
+            </p>
+          </div>
+          <Link
+            href="/admin/listings"
+            className="inline-block text-center bg-magenta hover:bg-electricPurple text-white font-bold px-5 py-2.5 rounded-full text-sm transition w-fit"
+          >
+            Open Moderation Queue
+          </Link>
         </div>
-        <Link
-          href="/admin/listings"
-          className="bg-magenta hover:bg-electricPurple text-white font-bold px-5 py-2.5 rounded-full text-sm transition shrink-0"
-        >
-          Open Moderation Queue
-        </Link>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 className="font-bold text-navy text-lg">
+              {openReports} open user reports
+            </h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Review ads reported as fake, scam, wrong category, sold, or offensive.
+            </p>
+          </div>
+          <Link
+            href="/admin/reports"
+            className="inline-block text-center bg-navy hover:bg-electricPurple text-white font-bold px-5 py-2.5 rounded-full text-sm transition w-fit"
+          >
+            Review Reports
+          </Link>
+        </div>
       </div>
     </div>
   );
