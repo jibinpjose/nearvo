@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { MOCK_LISTINGS } from "@/lib/data";
+import { fetchListingBySlugFromSupabase } from "@/lib/store";
 import { ListingDetailClient } from "@/components/ListingDetailClient";
 
 export async function generateMetadata({
@@ -9,7 +9,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const listing = MOCK_LISTINGS.find((l) => l.slug === slug);
+  const { data: listing } = await fetchListingBySlugFromSupabase(slug);
 
   if (!listing) {
     return {
@@ -56,6 +56,6 @@ export default async function ListingDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const initialListing = MOCK_LISTINGS.find((l) => l.slug === slug) || null;
+  const { data: initialListing } = await fetchListingBySlugFromSupabase(slug);
   return <ListingDetailClient slug={slug} initialListing={initialListing} />;
 }

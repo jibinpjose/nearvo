@@ -5,12 +5,10 @@ import Link from "next/link";
 import { MapPin, ArrowLeft, PlusCircle } from "lucide-react";
 import { CATEGORIES, getCategory } from "@/lib/categories";
 import { KERALA_DISTRICTS, distanceKm, findDistrict } from "@/lib/locations";
-import { nearvoStore } from "@/lib/store";
-import { MOCK_LISTINGS } from "@/lib/data";
+import { fetchApprovedListingsFromSupabase } from "@/lib/store";
 import { Listing } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { ListingCard } from "./ListingCard";
-import { SampleBadge } from "./SampleBadge";
 
 export function CategorySeoClient({
   districtSlug,
@@ -20,12 +18,12 @@ export function CategorySeoClient({
   categorySlug: string;
 }) {
   const { lang, t } = useApp();
-  const [listings, setListings] = useState<Listing[]>(() =>
-    MOCK_LISTINGS.filter((l) => l.status === "approved")
-  );
+  const [listings, setListings] = useState<Listing[]>([]);
 
   useEffect(() => {
-    setListings(nearvoStore.getActiveListings());
+    fetchApprovedListingsFromSupabase().then(({ data }) => {
+      setListings(data);
+    });
   }, []);
 
   const district = findDistrict(districtSlug);
@@ -98,7 +96,6 @@ export function CategorySeoClient({
               {catName} {lang === "ml" ? "—" : "in"}{" "}
               <span className="text-magenta">{districtName}</span>
             </h1>
-            <SampleBadge show={true} />
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 flex items-center gap-1">
             <MapPin className="w-4 h-4 text-sunsetOrange" />

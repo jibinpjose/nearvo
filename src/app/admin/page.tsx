@@ -3,16 +3,23 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ListChecks, Flag, Users, Megaphone } from "lucide-react";
-import { MOCK_SHOP_ADS } from "@/lib/data";
-import { isListingExpired, nearvoStore } from "@/lib/store";
+import { fetchAllListingsFromSupabase, isListingExpired, nearvoStore } from "@/lib/store";
 import { Listing, ReportItem } from "@/lib/types";
 
 export default function AdminDashboardPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setListings(nearvoStore.getAllListings());
+    fetchAllListingsFromSupabase().then(({ data, error: fetchError }) => {
+      if (fetchError) {
+        setError(fetchError);
+        setListings([]);
+      } else {
+        setListings(data);
+      }
+    });
     setReports(nearvoStore.getReports());
   }, []);
 
@@ -24,7 +31,7 @@ export default function AdminDashboardPage() {
     { label: "Live Listings", value: liveCount.toString(), icon: ListChecks, color: "text-brightBlue" },
     { label: "Pending Review", value: pendingCount.toString(), icon: Users, color: "text-sunsetOrange" },
     { label: "Open Reports", value: openReports.toString(), icon: Flag, color: "text-red-500" },
-    { label: "Sample Shop Ads", value: MOCK_SHOP_ADS.length.toString(), icon: Megaphone, color: "text-magenta" },
+    { label: "Total Listings", value: listings.length.toString(), icon: Megaphone, color: "text-magenta" },
   ];
 
   return (
@@ -35,6 +42,15 @@ export default function AdminDashboardPage() {
           Monitor Kerala listings, approve pending posts, and review reported ads.
         </p>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-semibold text-red-700"
+        >
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat) => {
@@ -63,7 +79,7 @@ export default function AdminDashboardPage() {
               {pendingCount} listings waiting for moderation
             </h3>
             <p className="text-sm text-slate-500 mt-1">
-              Ads containing flagged words or duplicate phone + title go to pending review automatically.
+              Ads containing flagged words or pending review appear in the moderation queue.
             </p>
           </div>
           <Link

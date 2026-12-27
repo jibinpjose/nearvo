@@ -6,14 +6,14 @@ import {
   ReportReason,
   SellerProfile,
 } from "./types";
-import { MOCK_LISTINGS, MOCK_SELLERS } from "./data";
-import { MODERATION_CONFIG, evaluateListingModeration } from "./moderation";
+import { MODERATION_CONFIG } from "./moderation";
+import { getCategory } from "./categories";
+import { findCoords } from "./locations";
+import { supabase } from "./supabase";
 
 const KEYS = {
-  listings: "nearvo_listings_v1",
   reports: "nearvo_reports_v1",
   user: "nearvo_otp_user_v1",
-  sellers: "nearvo_sellers_v1",
 };
 
 function isBrowser(): boolean {
@@ -80,146 +80,242 @@ export function slugify(text: string): string {
   );
 }
 
+export function generateUniqueSlug(title: string): string {
+  const base = slugify(title);
+  const ts = Date.now().toString(36);
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `${base}-${ts}-${rand}`;
+}
+
+/** Row shape matching `public.listings` in Supabase */
+export interface DbListingRow {
+  id: string;
+  user_id?: string | null;
+  title: string;
+  slug: string;
+  description?: string | null;
+  category: string;
+  city: string;
+  area?: string | null;
+  price?: number | null;
+  price_label?: string | null;
+  phone?: string | null;
+  images?: string[] | null;
+  status: ListingStatus;
+  is_featured?: boolean | null;
+  created_at: string;
+}
+
+export interface DbListingInsert {
+  user_id?: string | null;
+  title: string;
+  slug: string;
+  description?: string | null;
+  category: string;
+  city: string;
+  area?: string | null;
+  price?: number | null;
+  price_label?: string | null;
+  phone?: string | null;
+  images?: string[];
+  status: ListingStatus;
+  is_featured?: boolean;
+}
+
+export function mapDbListingToListing(row: DbListingRow): Listing {
+  const category = getCategory(row.category);
+  const area = row.area ?? "";
+  const city = row.city ?? "";
+  const coords = findCoords(city, area);
+  const price = Number(row.price ?? 0);
+  const phone = row.phone ?? "";
+  const digits = phone.replace(/\D/g, "");
+  const whatsapp = digits.length === 10 ? `91${digits}` : digits || undefined;
+  const createdAtIso = row.created_at || new Date().toISOString();
+  const expiresAtIso = new Date(
+    new Date(createdAtIso).getTime() + MODERATION_CONFIG.AD_EXPIRY_DAYS * 86400000
+  ).toISOString();
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description ?? "",
+    category: row.category,
+    categoryLabel: category?.name ?? row.category,
+    district: city,
+    city,
+    area,
+    lat: coords.lat,
+    lng: coords.lng,
+    price,
+    priceLabel: row.price_label || formatInrPrice(price),
+    images: Array.isArray(row.images) ? row.images : [],
+    phone,
+    whatsapp,
+    status: row.status,
+    isFeatured: Boolean(row.is_featured),
+    sellerId: row.user_id ?? "",
+    sellerName: "Nearvo Seller",
+    sellerType: category?.group === "service" ? "Service Provider" : "Individual",
+    verified: false,
+    isSample: false,
+    createdAt: timeAgo(createdAtIso),
+    createdAtIso,
+    expiresAtIso,
+  };
+}
+
+export const SUPABASE_NOT_CONFIGURED_ERROR =
+  "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.";
+
+export async function fetchAllListingsFromSupabase(): Promise<{
+  data: Listing[];
+  error: string | null;
+}> {
+  if (!supabase) {
+    return { data: [], error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { data: [], error: error.message };
+  }
+  return {
+    data: ((data as DbListingRow[] | null) ?? []).map(mapDbListingToListing),
+    error: null,
+  };
+}
+
+export async function fetchApprovedListingsFromSupabase(): Promise<{
+  data: Listing[];
+  error: string | null;
+}> {
+  if (!supabase) {
+    return { data: [], error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .select("*")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { data: [], error: error.message };
+  }
+  return {
+    data: ((data as DbListingRow[] | null) ?? [])
+      .map(mapDbListingToListing)
+      .filter((l) => !isListingExpired(l)),
+    error: null,
+  };
+}
+
+export async function fetchListingBySlugFromSupabase(slug: string): Promise<{
+  data: Listing | null;
+  error: string | null;
+}> {
+  if (!supabase) {
+    return { data: null, error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+  return {
+    data: data ? mapDbListingToListing(data as DbListingRow) : null,
+    error: null,
+  };
+}
+
+export async function fetchListingsBySellerFromSupabase(
+  userId: string,
+  includeInactive = false
+): Promise<{ data: Listing[]; error: string | null }> {
+  if (!supabase) {
+    return { data: [], error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  let query = supabase
+    .from("listings")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (!includeInactive) {
+    query = query.eq("status", "approved");
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return { data: [], error: error.message };
+  }
+  const mapped = ((data as DbListingRow[] | null) ?? []).map(mapDbListingToListing);
+  return {
+    data: includeInactive ? mapped : mapped.filter((l) => !isListingExpired(l)),
+    error: null,
+  };
+}
+
+export async function insertListingToSupabase(
+  payload: DbListingInsert
+): Promise<{ data: Listing | null; error: string | null }> {
+  if (!supabase) {
+    return { data: null, error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .insert(payload)
+    .select("*")
+    .single();
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+  return { data: mapDbListingToListing(data as DbListingRow), error: null };
+}
+
+export async function updateListingInSupabase(
+  id: string,
+  patch: Partial<Pick<DbListingRow, "title" | "description" | "price" | "price_label" | "status" | "is_featured">>
+): Promise<{ data: Listing | null; error: string | null }> {
+  if (!supabase) {
+    return { data: null, error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .update(patch)
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+  return { data: mapDbListingToListing(data as DbListingRow), error: null };
+}
+
+export async function deleteListingFromSupabase(
+  id: string
+): Promise<{ error: string | null }> {
+  if (!supabase) {
+    return { error: SUPABASE_NOT_CONFIGURED_ERROR };
+  }
+  const { error } = await supabase.from("listings").delete().eq("id", id);
+  return { error: error ? error.message : null };
+}
+
 /**
- * Single data-access layer for Nearvo.
- * Currently backed by MOCK_LISTINGS + localStorage so everything works offline/in demo.
- * Replace internals with Supabase / REST API calls when ready — UI components stay unchanged.
+ * Local session / report helpers (listings are ALWAYS fetched from Supabase — never mock or localStorage).
  */
 export const nearvoStore = {
-  getAllListings(): Listing[] {
-    const saved = readJson<Listing[] | null>(KEYS.listings, null);
-    if (!saved) return MOCK_LISTINGS;
-    return saved;
-  },
-
-  /** Only approved, non-sold, non-expired listings appear in search/browse */
-  getActiveListings(): Listing[] {
-    return this.getAllListings().filter(
-      (l) => l.status === "approved" && !isListingExpired(l)
-    );
-  },
-
-  getListingBySlug(slug: string): Listing | undefined {
-    return this.getAllListings().find((l) => l.slug === slug);
-  },
-
-  getListingsBySeller(sellerId: string, includeInactive = false): Listing[] {
-    return this.getAllListings().filter(
-      (l) =>
-        l.sellerId === sellerId &&
-        (includeInactive || (l.status === "approved" && !isListingExpired(l)))
-    );
-  },
-
-  saveAllListings(list: Listing[]): void {
-    writeJson(KEYS.listings, list);
-  },
-
-  createListing(
-    input: Omit<
-      Listing,
-      "id" | "slug" | "status" | "isFeatured" | "createdAt" | "createdAtIso" | "expiresAtIso"
-    >
-  ): { listing: Listing; moderationNote?: string } {
-    const existing = this.getAllListings();
-    const mod = evaluateListingModeration(
-      { title: input.title, description: input.description, phone: input.phone },
-      existing
-    );
-
-    const now = new Date();
-    const expires = new Date(
-      now.getTime() + MODERATION_CONFIG.AD_EXPIRY_DAYS * 86400000
-    );
-    const id = `lst-${Date.now()}`;
-    const slug = `${slugify(input.title)}-${Math.random().toString(36).slice(2, 6)}`;
-
-    const listing: Listing = {
-      ...input,
-      id,
-      slug,
-      status: mod.status,
-      isFeatured: false,
-      moderationNote: mod.note,
-      isSample: false,
-      createdAt: "Just now",
-      createdAtIso: now.toISOString(),
-      expiresAtIso: expires.toISOString(),
-    };
-
-    const updated = [listing, ...existing];
-    this.saveAllListings(updated);
-
-    // Ensure seller profile exists in seller directory
-    const sellers = this.getSellers();
-    if (!sellers.find((s) => s.id === listing.sellerId)) {
-      sellers.unshift({
-        id: listing.sellerId,
-        name: listing.sellerName,
-        phone: listing.phone,
-        district: listing.district,
-        area: listing.area,
-        memberSinceIso: now.toISOString(),
-        verified: false,
-        isSample: false,
-      });
-      writeJson(KEYS.sellers, sellers);
-    }
-
-    return { listing, moderationNote: mod.note };
-  },
-
-  updateListing(id: string, patch: Partial<Listing>): Listing[] {
-    const next = this.getAllListings().map((item) =>
-      item.id === id ? { ...item, ...patch } : item
-    );
-    this.saveAllListings(next);
-    return next;
-  },
-
-  setListingStatus(id: string, status: ListingStatus): Listing[] {
-    return this.updateListing(id, { status });
-  },
-
-  markAsSold(id: string): Listing[] {
-    return this.updateListing(id, { status: "sold" });
-  },
-
-  renewListing(id: string): Listing[] {
-    const expiresAtIso = new Date(
-      Date.now() + MODERATION_CONFIG.AD_EXPIRY_DAYS * 86400000
-    ).toISOString();
-    return this.updateListing(id, { status: "approved", expiresAtIso });
-  },
-
-  deleteListing(id: string): Listing[] {
-    const next = this.getAllListings().filter((item) => item.id !== id);
-    this.saveAllListings(next);
-    return next;
-  },
-
-  // Sellers
-  getSellers(): SellerProfile[] {
-    return readJson<SellerProfile[] | null>(KEYS.sellers, null) || MOCK_SELLERS;
-  },
-
-  getSellerById(id: string): SellerProfile | undefined {
-    const fromStore = this.getSellers().find((s) => s.id === id);
-    if (fromStore) return fromStore;
-    const fromListing = this.getAllListings().find((l) => l.sellerId === id);
-    if (!fromListing) return undefined;
-    return {
-      id: fromListing.sellerId,
-      name: fromListing.sellerName,
-      phone: fromListing.phone,
-      district: fromListing.district,
-      area: fromListing.area,
-      memberSinceIso: fromListing.createdAtIso,
-      verified: fromListing.verified,
-      isSample: fromListing.isSample,
-    };
-  },
-
   // Reports
   getReports(): ReportItem[] {
     return readJson<ReportItem[]>(KEYS.reports, []);
@@ -256,14 +352,6 @@ export const nearvoStore = {
 
   setCurrentUser(profile: SellerProfile): void {
     writeJson(KEYS.user, profile);
-    const sellers = this.getSellers();
-    const idx = sellers.findIndex((s) => s.id === profile.id);
-    if (idx >= 0) {
-      sellers[idx] = profile;
-    } else {
-      sellers.unshift(profile);
-    }
-    writeJson(KEYS.sellers, sellers);
   },
 
   signOutUser(): void {

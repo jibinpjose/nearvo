@@ -16,9 +16,15 @@ import {
   PlusCircle,
 } from "lucide-react";
 import { CATEGORIES, getCategory } from "@/lib/categories";
-import { KERALA_DISTRICTS, findCoords, findDistrict, findNearestPlace } from "@/lib/locations";
+import { KERALA_DISTRICTS, findDistrict, findNearestPlace } from "@/lib/locations";
 import { compressImageFile } from "@/lib/imageUtils";
-import { formatInrPrice, nearvoStore } from "@/lib/store";
+import {
+  formatInrPrice,
+  generateUniqueSlug,
+  insertListingToSupabase,
+} from "@/lib/store";
+import { evaluateListingModeration } from "@/lib/moderation";
+import { supabase } from "@/lib/supabase";
 import { fmt } from "@/lib/i18n";
 import { ItemCondition, Listing, ListingAttributes } from "@/lib/types";
 import { useApp } from "./AppProvider";
@@ -162,7 +168,7 @@ export function PostAdWizard() {
     setStep((s) => Math.max(1, s - 1));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const err = validateStep(4);
     if (err) {
@@ -170,13 +176,17 @@ export function PostAdWizard() {
       return;
     }
 
+    if (!supabase) {
+      setError(
+        "Supabase is not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+      );
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
     try {
-      const coords = pinCoords || findCoords(activeDistrict.name, area);
-      const digits = phone.replace(/\D/g, "");
-      const waNumber = digits.length === 10 ? `91${digits}` : digits;
       const defaultUnit =
         activeCategory.formType === "tuition"
           ? "/ month"
@@ -191,49 +201,54 @@ export function PostAdWizard() {
           : "";
       const unitLabel = priceUnit.trim() || defaultUnit;
 
-      const fallbackImg =
-        activeCategory.formType === "vehicles"
-          ? categorySlug === "cars"
-            ? "/samples/car.svg"
-            : "/samples/bike.svg"
-          : activeCategory.formType === "electronics"
-          ? "/samples/electronics.svg"
-          : activeCategory.formType === "plots"
-          ? "/samples/plot.svg"
-          : activeCategory.formType === "tuition"
-          ? "/samples/tuition.svg"
-          : categorySlug === "furniture"
-          ? "/samples/furniture.svg"
-          : "/samples/service.svg";
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-      const sellerId = currentUser?.id || `seller-${waNumber.slice(-10)}`;
+      const mod = evaluateListingModeration(
+        {
+          title: title.trim(),
+          description: description.trim(),
+          phone: phone.trim(),
+        },
+        []
+      );
 
-      const { listing, moderationNote } = nearvoStore.createListing({
+      const slug = generateUniqueSlug(title.trim());
+
+      const { data: inserted, error: insertError } = await insertListingToSupabase({
+        user_id: session?.user?.id ?? null,
         title: title.trim(),
+        slug,
         description: description.trim(),
         category: activeCategory.slug,
-        categoryLabel: activeCategory.name,
-        district: activeDistrict.name,
         city: activeDistrict.name,
         area: area.trim(),
-        lat: coords.lat,
-        lng: coords.lng,
         price: Number(price),
-        priceLabel: formatInrPrice(Number(price), unitLabel),
-        condition: activeCategory.group === "product" ? condition : undefined,
-        images: images.length > 0 ? images : [fallbackImg],
+        price_label: formatInrPrice(Number(price), unitLabel),
         phone: phone.trim(),
-        whatsapp: waNumber,
-        sellerId,
-        sellerName: sellerName.trim(),
-        sellerType: activeCategory.group === "service" ? "Service Provider" : "Individual",
-        verified: false,
-        attributes: attrs,
+        images,
+        status: mod.status,
+        is_featured: false,
       });
 
-      setCreated({ listing, note: moderationNote });
-    } catch {
-      setError("Could not publish your ad. Please try again.");
+      if (insertError || !inserted) {
+        setError(insertError || "Supabase insert failed without returning the created listing.");
+        return;
+      }
+
+      setCreated({
+        listing: {
+          ...inserted,
+          sellerName: sellerName.trim() || inserted.sellerName,
+          condition: activeCategory.group === "product" ? condition : undefined,
+          attributes: attrs,
+        },
+        note: mod.note,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not publish your ad.";
+      setError(msg);
     } finally {
       setSubmitting(false);
     }

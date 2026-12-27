@@ -16,9 +16,12 @@ import {
 import { Listing, SellerProfile } from "@/lib/types";
 import {
   daysUntilExpiry,
+  deleteListingFromSupabase,
+  fetchListingsBySellerFromSupabase,
   formatInrPrice,
   isListingExpired,
   nearvoStore,
+  updateListingInSupabase,
 } from "@/lib/store";
 import { fmt } from "@/lib/i18n";
 import { useApp } from "./AppProvider";
@@ -36,13 +39,25 @@ export function SellerProfileClient({ sellerId }: { sellerId: string }) {
 
   const isOwner = Boolean(currentUser && currentUser.id === sellerId);
 
-  const loadData = () => {
-    const profile =
-      (currentUser?.id === sellerId ? currentUser : null) ||
-      nearvoStore.getSellerById(sellerId) ||
-      null;
-    setSeller(profile);
-    setAds(nearvoStore.getListingsBySeller(sellerId, isOwner));
+  const loadData = async () => {
+    const { data } = await fetchListingsBySellerFromSupabase(sellerId, isOwner);
+    setAds(data);
+    if (currentUser?.id === sellerId) {
+      setSeller(currentUser);
+    } else if (data.length > 0) {
+      setSeller({
+        id: sellerId,
+        name: data[0].sellerName,
+        phone: data[0].phone,
+        district: data[0].district,
+        area: data[0].area,
+        memberSinceIso: data[0].createdAtIso,
+        verified: false,
+        isSample: false,
+      });
+    } else {
+      setSeller(null);
+    }
   };
 
   useEffect(() => {
@@ -57,17 +72,17 @@ export function SellerProfileClient({ sellerId }: { sellerId: string }) {
     setEditDesc(ad.description);
   }
 
-  function saveEdit(e: React.FormEvent) {
+  async function saveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editing) return;
-    nearvoStore.updateListing(editing.id, {
+    await updateListingInSupabase(editing.id, {
       title: editTitle.trim(),
       price: Number(editPrice),
-      priceLabel: formatInrPrice(Number(editPrice)),
+      price_label: formatInrPrice(Number(editPrice)),
       description: editDesc.trim(),
     });
     setEditing(null);
-    loadData();
+    await loadData();
   }
 
   if (!seller) {
@@ -227,9 +242,9 @@ export function SellerProfileClient({ sellerId }: { sellerId: string }) {
                         {ad.status !== "sold" && (
                           <button
                             type="button"
-                            onClick={() => {
-                              nearvoStore.markAsSold(ad.id);
-                              loadData();
+                            onClick={async () => {
+                              await updateListingInSupabase(ad.id, { status: "sold" });
+                              await loadData();
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brightBlue/10 hover:bg-brightBlue hover:text-white text-xs font-bold text-brightBlue transition"
                           >
@@ -240,9 +255,9 @@ export function SellerProfileClient({ sellerId }: { sellerId: string }) {
                         {(expired || daysLeft <= 7 || ad.status === "sold") && (
                           <button
                             type="button"
-                            onClick={() => {
-                              nearvoStore.renewListing(ad.id);
-                              loadData();
+                            onClick={async () => {
+                              await updateListingInSupabase(ad.id, { status: "approved" });
+                              await loadData();
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-limeGreen/15 hover:bg-limeGreen hover:text-white text-xs font-bold text-limeGreen transition"
                           >
@@ -252,10 +267,10 @@ export function SellerProfileClient({ sellerId }: { sellerId: string }) {
                         )}
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             if (window.confirm("Delete this ad permanently?")) {
-                              nearvoStore.deleteListing(ad.id);
-                              loadData();
+                              await deleteListingFromSupabase(ad.id);
+                              await loadData();
                             }
                           }}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 hover:text-white text-xs font-bold text-red-600 transition"

@@ -4,7 +4,12 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Flag, Check, Ban, Trash2 } from "lucide-react";
 import { ReportItem } from "@/lib/types";
-import { nearvoStore, timeAgo } from "@/lib/store";
+import {
+  deleteListingFromSupabase,
+  nearvoStore,
+  timeAgo,
+  updateListingInSupabase,
+} from "@/lib/store";
 
 const REASON_LABELS: Record<string, string> = {
   fake: "Fake / misleading",
@@ -25,14 +30,14 @@ export default function AdminReportsPage() {
     setReports(nearvoStore.updateReportStatus(id, "dismissed"));
   };
 
-  const rejectAd = (report: ReportItem) => {
-    nearvoStore.setListingStatus(report.listingId, "rejected");
+  const rejectAd = async (report: ReportItem) => {
+    await updateListingInSupabase(report.listingId, { status: "rejected" });
     setReports(nearvoStore.updateReportStatus(report.id, "resolved"));
   };
 
-  const deleteAd = (report: ReportItem) => {
+  const deleteAd = async (report: ReportItem) => {
     if (!window.confirm("Delete this reported listing permanently?")) return;
-    nearvoStore.deleteListing(report.listingId);
+    await deleteListingFromSupabase(report.listingId);
     setReports(nearvoStore.updateReportStatus(report.id, "resolved"));
   };
 

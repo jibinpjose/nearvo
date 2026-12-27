@@ -21,7 +21,14 @@ import {
 import { Listing, ReportReason } from "@/lib/types";
 import { getCategory } from "@/lib/categories";
 import { distanceKm, formatDistance } from "@/lib/locations";
-import { daysUntilExpiry, isListingExpired, nearvoStore, timeAgo } from "@/lib/store";
+import {
+  daysUntilExpiry,
+  fetchApprovedListingsFromSupabase,
+  fetchListingBySlugFromSupabase,
+  isListingExpired,
+  nearvoStore,
+  timeAgo,
+} from "@/lib/store";
 import { fmt } from "@/lib/i18n";
 import { useApp } from "./AppProvider";
 import { SafetyTips } from "./SafetyTips";
@@ -86,9 +93,12 @@ export function ListingDetailClient({
   const [reportDone, setReportDone] = useState(false);
 
   useEffect(() => {
-    const found = nearvoStore.getListingBySlug(slug);
-    if (found) setListing(found);
-    setAllActive(nearvoStore.getActiveListings());
+    fetchListingBySlugFromSupabase(slug).then(({ data }) => {
+      if (data) setListing(data);
+    });
+    fetchApprovedListingsFromSupabase().then(({ data }) => {
+      setAllActive(data);
+    });
   }, [slug]);
 
   const similar = useMemo(() => {
@@ -150,14 +160,11 @@ export function ListingDetailClient({
     currentUrl
   )}`;
 
-  const sellerProfile = nearvoStore.getSellerById(listing.sellerId);
   const sellerActiveCount = allActive.filter((l) => l.sellerId === listing.sellerId).length;
-  const memberSince = sellerProfile
-    ? new Date(sellerProfile.memberSinceIso).toLocaleDateString("en-IN", {
-        month: "short",
-        year: "numeric",
-      })
-    : "2026";
+  const memberSince = new Date(listing.createdAtIso).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
 
   const attrRows = buildAttributeRows(listing);
   const expired = isListingExpired(listing);

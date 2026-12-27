@@ -25,13 +25,11 @@ import {
 } from "lucide-react";
 import { CATEGORIES, matchCategorySynonyms } from "@/lib/categories";
 import { KERALA_DISTRICTS, distanceKm } from "@/lib/locations";
-import { MOCK_SHOP_ADS } from "@/lib/data";
-import { nearvoStore } from "@/lib/store";
+import { fetchApprovedListingsFromSupabase } from "@/lib/store";
 import { fmt } from "@/lib/i18n";
 import { ItemCondition, Listing } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { ListingCard } from "./ListingCard";
-import { SampleBadge } from "./SampleBadge";
 
 const iconMap: Record<string, React.ReactNode> = {
   Smartphone: <Smartphone className="w-5 h-5 text-brightBlue" />,
@@ -72,7 +70,9 @@ export function HomeMarketplace() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
-    setListings(nearvoStore.getActiveListings());
+    fetchApprovedListingsFromSupabase().then(({ data }) => {
+      setListings(data);
+    });
     if (typeof window !== "undefined") {
       const qParam = new URLSearchParams(window.location.search).get("q");
       if (qParam) setQuery(qParam);
@@ -283,14 +283,6 @@ export function HomeMarketplace() {
           )}
         </div>
       </section>
-
-      {/* Clear Sample Data Notice */}
-      <div className="bg-amberGold/15 border-b border-amberGold/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-center gap-2 text-xs text-navy font-medium text-center">
-          <SampleBadge show={true} />
-          <span>{t.sampleNotice}</span>
-        </div>
-      </div>
 
       {/* Browse Categories */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
@@ -525,36 +517,6 @@ export function HomeMarketplace() {
             </button>
           </div>
         )}
-      </section>
-
-      {/* Sponsored Shop Ads (Clearly marked Sample) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {MOCK_SHOP_ADS.filter((a) => a.active).map((ad) => (
-            <div
-              key={ad.id}
-              className="rounded-2xl p-6 bg-gradient-to-r from-navy to-electricPurple text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-amberGold">
-                    {t.sponsoredShop} · {ad.city}
-                  </span>
-                  <SampleBadge show={ad.isSample} />
-                </div>
-                <h3 className="text-lg font-extrabold mt-1">{ad.shopName}</h3>
-                <p className="text-xs text-slate-200 mt-1 max-w-md">{ad.tagline}</p>
-              </div>
-              <Link
-                href={ad.targetUrl}
-                className="inline-flex items-center justify-center gap-1.5 bg-white text-navy hover:bg-amberGold px-4 py-2.5 rounded-full font-bold text-xs shrink-0 transition"
-              >
-                {ad.ctaLabel}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          ))}
-        </div>
       </section>
     </div>
   );
