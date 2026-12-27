@@ -73,6 +73,10 @@ export function HomeMarketplace() {
 
   useEffect(() => {
     setListings(nearvoStore.getActiveListings());
+    if (typeof window !== "undefined") {
+      const qParam = new URLSearchParams(window.location.search).get("q");
+      if (qParam) setQuery(qParam);
+    }
   }, []);
 
   const hasActiveFilters =
@@ -109,20 +113,8 @@ export function HomeMarketplace() {
       return { item, dist };
     });
 
-    const filtered = enriched.filter(({ item, dist }) => {
+    const baseFiltered = enriched.filter(({ item, dist }) => {
       if (selectedCategory !== "all" && item.category !== selectedCategory) return false;
-
-      if (q) {
-        const textMatch =
-          item.title.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.area.toLowerCase().includes(q) ||
-          item.district.toLowerCase().includes(q) ||
-          item.categoryLabel.toLowerCase().includes(q);
-        const catSynonymMatch = synonymCats.includes(item.category);
-        if (!textMatch && !catSynonymMatch) return false;
-      }
-
       if (maxDistance > 0 && typeof dist === "number" && dist > maxDistance) return false;
       if (minP !== null && !Number.isNaN(minP) && item.price < minP) return false;
       if (maxP !== null && !Number.isNaN(maxP) && item.price > maxP) return false;
@@ -135,6 +127,20 @@ export function HomeMarketplace() {
 
       return true;
     });
+
+    const filtered = !q
+      ? baseFiltered
+      : (() => {
+          const directMatches = baseFiltered.filter(({ item }) =>
+            item.title.toLowerCase().includes(q) ||
+            item.description.toLowerCase().includes(q) ||
+            item.area.toLowerCase().includes(q) ||
+            item.district.toLowerCase().includes(q) ||
+            item.categoryLabel.toLowerCase().includes(q)
+          );
+          if (directMatches.length > 0) return directMatches;
+          return baseFiltered.filter(({ item }) => synonymCats.includes(item.category));
+        })();
 
     filtered.sort((a, b) => {
       if (sortBy === "price_asc") return a.item.price - b.item.price;

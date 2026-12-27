@@ -6,6 +6,7 @@ import { MapPin, ArrowLeft, PlusCircle } from "lucide-react";
 import { CATEGORIES, getCategory } from "@/lib/categories";
 import { KERALA_DISTRICTS, distanceKm, findDistrict } from "@/lib/locations";
 import { nearvoStore } from "@/lib/store";
+import { MOCK_LISTINGS } from "@/lib/data";
 import { Listing } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { ListingCard } from "./ListingCard";
@@ -19,7 +20,9 @@ export function CategorySeoClient({
   categorySlug: string;
 }) {
   const { lang, t } = useApp();
-  const [listings, setListings] = useState<Listing[]>([]);
+  const [listings, setListings] = useState<Listing[]>(() =>
+    MOCK_LISTINGS.filter((l) => l.status === "approved")
+  );
 
   useEffect(() => {
     setListings(nearvoStore.getActiveListings());

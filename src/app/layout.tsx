@@ -19,6 +19,16 @@ const notoMalayalam = Noto_Sans_Malayalam({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nearvo.in"),
+  alternates: {
+    canonical: "/",
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
+  robots: {
+    index: true,
+    follow: true,
+  },
   title: {
     default: "Nearvo — Everything Nearby. All in One Place. | Kerala Classifieds & Services",
     template: "%s | Nearvo Kerala",

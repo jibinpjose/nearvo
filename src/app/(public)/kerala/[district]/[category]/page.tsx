@@ -19,6 +19,9 @@ export async function generateMetadata({
   return {
     title: `${catName} in ${distName}, Kerala`,
     description: `Browse ${catName.toLowerCase()} listings and local providers in ${distName}, Kerala on Nearvo (nearvo.in). Sort by nearest distance and post free ads.`,
+    alternates: {
+      canonical: `/kerala/${normalizeDistrictSlug(district)}/${category}`,
+    },
     openGraph: {
       title: `${catName} in ${distName} | Nearvo Kerala`,
       description: `Buy, sell or hire ${catName.toLowerCase()} near you in ${distName}, Kerala.`,

@@ -9,16 +9,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
     { url: `${baseUrl}/post-ad`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
-    { url: `${baseUrl}/login`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
   ];
 
   const seoCategoryRoutes: MetadataRoute.Sitemap = KERALA_DISTRICTS.flatMap((d) =>
-    CATEGORIES.map((cat) => ({
-      url: `${baseUrl}/kerala/${d.slug}/${cat.slug}`,
-      lastModified: new Date(),
-      changeFrequency: "daily" as const,
-      priority: 0.85,
-    }))
+    CATEGORIES.map((cat) => {
+      const hasListing = MOCK_LISTINGS.some(
+        (l) =>
+          l.status === "approved" &&
+          l.district.toLowerCase() === d.name.toLowerCase() &&
+          l.category === cat.slug
+      );
+      return {
+        url: `${baseUrl}/kerala/${d.slug}/${cat.slug}`,
+        lastModified: new Date(),
+        changeFrequency: "daily" as const,
+        priority: hasListing ? 0.9 : 0.65,
+      };
+    })
   );
 
   const listingRoutes: MetadataRoute.Sitemap = MOCK_LISTINGS.filter(
